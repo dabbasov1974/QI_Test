@@ -157,7 +157,7 @@ function setMode(m){S.mode=m;st.set('mode',m);render()}
 
 function start(){
  const m=S.mode;
- if((m==='test'||m==='train')){const sv=st.get('run_'+m,null);if(sv&&sv.ids&&!sv.done){openResume(m,sv);return}}
+ if((m==='test'||m==='train')){const sv=st.get('run_'+m,null);if(sv&&sv.ids&&!sv.done&&sv.ids.some(x=>sv.ans&&sv.ans[x]!=null)){openResume(m,sv);return}}
  startNew();
 }
 function startNew(){
@@ -172,7 +172,7 @@ function startNew(){
  S.run={kind:m,ids:pool.map(d=>d.id),i:0,ans:{},done:false,started:new Date().toISOString(),seenNow:{}};render();scrollTo(0,0)
 }
 function exitRun(){S.run=null;render();scrollTo(0,0)}
-function saveRun(){const r=S.run;if(!r||(r.kind!=='test'&&r.kind!=='train'))return;if(r.done){try{localStorage.removeItem('qi_run_'+r.kind)}catch(e){}delete MEM['run_'+r.kind]}else st.set('run_'+r.kind,r)}
+function saveRun(){const r=S.run;if(!r||(r.kind!=='test'&&r.kind!=='train'))return;const any=r.ids.some(x=>r.ans[x]!=null);if(r.done||!any){try{localStorage.removeItem('qi_run_'+r.kind)}catch(e){}delete MEM['run_'+r.kind]}else st.set('run_'+r.kind,r)}
 function openResume(m,sv){const n=sv.ids.filter(x=>sv.ans[x]!=null).length;
  const md=document.createElement('div');md.className='modal';md.id='rs';md.onclick=e=>{if(e.target===md)md.remove()};
  md.innerHTML=`<div class="sheet"><b style="font-size:17px">${_t(m==='test'?'unf_test':'unf_train')}</b>
