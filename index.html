@@ -101,7 +101,7 @@ const TOPICS=[1,2,3,4,5,6];
 let MEM={};
 const st={get(k,d){try{const v=localStorage.getItem('qi_'+k);return v?JSON.parse(v):d}catch(e){return k in MEM?MEM[k]:d}},
  set(k,v){MEM[k]=v;try{localStorage.setItem('qi_'+k,JSON.stringify(v))}catch(e){}}};
-let S={lang:st.get('lang','ru'),mode:st.get('mode','test'),sel:'all',topic:1,count:20,run:null};
+let S={lang:st.get('lang','ru'),mode:(m=>m==='tren'?'test':m)(st.get('mode','test')),sel:'all',topic:1,count:20,run:null};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
@@ -139,7 +139,7 @@ function home(){
  $('app').innerHTML=`
  <div class="top"><div class="lrow"><span class="logo">${LOGO}</span>${langSeg()}</div><div class="trow"><div class="ttl">${_t('title',{n:DATA.length})}</div></div></div>
  <h1>${_t('mode')}</h1>
- ${[['test',_t('m_test'),_t('m_test_d')],['train',_t('m_train'),_t('m_train_d')],['tren',_t('m_tr')+' RU → EN',_t('checked',{a:nChecked('en'),b:DATA.length})],['truz',_t('m_tr')+' RU → UZ',_t('checked',{a:nChecked('uz'),b:DATA.length})]].map(x=>`<button class="mode ${m===x[0]?'on':''}" onclick="setMode('${x[0]}')">${x[1]}<small>${x[2]}</small></button>`).join('')}
+ ${[['test',_t('m_test'),_t('m_test_d')],['train',_t('m_train'),_t('m_train_d')],['truz',_t('m_tr')+' RU → UZ',_t('checked',{a:nChecked('uz'),b:DATA.length})]].map(x=>`<button class="mode ${m===x[0]?'on':''}" onclick="setMode('${x[0]}')">${x[1]}<small>${x[2]}</small></button>`).join('')}
  ${isTr?`<div class="card"><div class="muted">${_t('tr_cont',{n:pos[m==='tren'?'en':'uz']+1})}</div></div>`:`
  <div class="card"><h2>${_t('which')}</h2>
  <div>${[['all',_t('all')],['topic',_t('by_topic')],['mark',_t('marked',{n:nm})]].map(x=>`<span class="chip ${S.sel===x[0]?'on':''}" onclick="S.sel='${x[0]}';render()">${x[1]}</span>`).join('')}</div>
@@ -385,7 +385,7 @@ function partText(d,lg,p){const k=PKEY[p]||p;return k==='q'?d[lg].q:k==='e'?d[lg
 function textOut(P){P=P||payload();const out=[],ln=s=>out.push(s);
  ln('КОММЕНТАРИИ К ТЕСТУ НА КВАЛИФИЦИРОВАННОГО ИНВЕСТОРА');
  ln('Версия банка: '+P.bank);ln('Выгружено: '+fdt(P.exported));ln(P.mode==='new'?`Выгрузка: только новые (комментариев ${P.comments.length} из ${P.totalComments})`:`Выгрузка: все (комментариев ${P.totalComments})`);
- ln(`Комментариев: ${P.comments.length}. Правок перевода: ${P.translation_edits.length}. Переводов отмечено верными: EN ${P.translation_ok.en.length}, UZ ${P.translation_ok.uz.length}. Исправлено: EN ${P.translation_fixed.en.length}, UZ ${P.translation_fixed.uz.length}.`);
+ ln(`Комментариев: ${P.comments.length}. Правок перевода: ${P.translation_edits.length}. Переводов UZ отмечено верными: ${P.translation_ok.uz.length}. Исправлено: ${P.translation_fixed.uz.length}.`+(P.translation_ok.en.length+P.translation_fixed.en.length?` Старые отметки EN: верно ${P.translation_ok.en.length}, исправлено ${P.translation_fixed.en.length}.`:''));
  ln('');ln('=== КОММЕНТАРИИ ===');
  if(!P.comments.length)ln('Нет');
  P.comments.forEach((c,i)=>{const d=BY[c.qid];ln('');
@@ -401,9 +401,9 @@ function textOut(P){P=P||payload();const out=[],ln=s=>out.push(s);
   ln(`${i+1}. ${t.qid} · ${LN[t.lang]} · ${partName(t.part)}`);
   ln('Русский: '+partText(d,'ru',t.part));ln('Было: '+t.original);ln('Стало: '+t.edited);ln('Изменения: '+diffTxt(t.original,t.edited))});
  ln('');ln('=== ПЕРЕВОД НЕВЕРНЫЙ, ИСПРАВЛЕН ===');
- ln('EN: '+(P.translation_fixed.en.slice().sort().join(', ')||'нет'));ln('UZ: '+(P.translation_fixed.uz.slice().sort().join(', ')||'нет'));
+ if(P.translation_fixed.en.length)ln('EN: '+P.translation_fixed.en.slice().sort().join(', '));ln('UZ: '+(P.translation_fixed.uz.slice().sort().join(', ')||'нет'));
  ln('');ln('=== ПЕРЕВОД ОТМЕЧЕН ВЕРНЫМ ===');
- ln('EN: '+(P.translation_ok.en.slice().sort().join(', ')||'нет'));ln('UZ: '+(P.translation_ok.uz.slice().sort().join(', ')||'нет'));
+ if(P.translation_ok.en.length)ln('EN: '+P.translation_ok.en.slice().sort().join(', '));ln('UZ: '+(P.translation_ok.uz.slice().sort().join(', ')||'нет'));
  return out.join('\r\n')}
 function fname(){const d=new Date();const p=n=>String(n).padStart(2,'0');return `qi-comments-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.txt`}
 function blob(P){return new Blob(['\ufeff'+textOut(P)],{type:'text/plain;charset=utf-8'})}
